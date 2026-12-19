@@ -60,7 +60,10 @@ function route(own, t) {
   const path = []; if (d[e] < Infinity) for (let i = e; i >= 0; i = from[i]) path.unshift(i);
   return { need: d[e], path };
 }
-const BOTS = ['فهيد', 'نورة', 'سلطان', 'العنود', 'راكان', 'شهد', 'مشعل', 'جواهر'];
+const BOTS = [['فهيد', 0], ['نورة', 4], ['سلطان', 1], ['العنود', 5], ['راكان', 3], ['شهد', 6], ['مشعل', 7], ['جواهر', 9]];
+/* كلام المقدم المسجل، والأسئلة بعد مسجلة */
+const SAY = { hi: ['حياكم الله في حروف مع محفد!'], round: ['الجولة الثانية!', 'الجولة الثالثة!', 'الجولة الرابعة!', 'الجولة الخامسة!'], buzz: ['وش جوابك؟', 'تفضل، جاوب!'], good: ['صح عليك! الحرف لكم!', 'كفو! إجابة صحيحة!', 'ممتاز! الحرف لكم!'], steal: ['غلط! الفرصة للفريق الثاني!'], miss: ['محد جابها! الجواب على الشاشة'], none: ['محد ضغط! الجواب على الشاشة'], rwin: ['اكتمل الطريق! الجولة لكم!'], win: ['ألف مبروك! أنتم أبطال الليلة!'] };
+const vid = t => { let h = 2166136261; for (const c of t) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const LV = [{ ok: .45, hit: .45, t: [6, 14] }, { ok: .65, hit: .65, t: [4, 11] }, { ok: .88, hit: .85, t: [2.5, 7] }];
 const CFG = { best: 3, read: 25, ans: 12, lv: 1 };
 function fresh(old) {
@@ -79,10 +82,12 @@ function Game(S, env) { // env: now(), fx(e), changed(), Q
   const span = (a, b) => a + rnd(1000) / 1000 * (b - a);
   const draw = l => { const n = Q[l].length; let d = (S.decks[l] || []).filter(i => i < n); if (!d.length) d = shuffle([...Array(n).keys()]); const i = d.shift(); S.decks[l] = d; return i; };
   const cur = () => S.q && Q[S.q.l][S.q.i];
+  const say = k => fx({ k: 'say', t: k === 'round' ? SAY.round[S.round - 2] || SAY.round[0] : pick(SAY[k]) });
   const F = {};
   F.round = () => {
     calm(); S.round++; S.letters = shuffle(Object.keys(Q)).slice(0, 25); S.own = Array(25).fill(-1); S.path = []; S.won = -1;
-    S.turn = S.round === 1 ? rnd(2) : S.first; fx({ k: 'round' }); F.pick();
+    S.turn = S.round === 1 ? rnd(2) : S.first; Object.assign(S, { phase: 'title', cell: -1, q: null, buzz: null, said: null, msg: 'الجولة ' + S.round });
+    fx({ k: 'round', first: S.round === 1 }); say(S.round === 1 ? 'hi' : 'round'); later(S.round === 1 ? 5200 : 2800, 'pick');
   };
   F.pick = () => {
     calm(); Object.assign(S, { phase: 'pick', cell: -1, q: null, tries: 0, buzz: null, cand: null, steal: -1, said: null });
@@ -90,16 +95,16 @@ function Game(S, env) { // env: now(), fx(e), changed(), Q
     const on = team(S.turn, true), b = on.filter(p => p.bot); if (b.length && b.length === on.length) bot(pick(b).id, span(1.4, 2.6), 'pick');
   };
   F.autoPick = () => choose(pick(S.own.map((o, i) => o < 0 ? i : -1).filter(i => i >= 0)));
-  const choose = i => { S.cell = i; S.tries = 0; fx({ k: 'pick' }); F.ask(); };
+  const choose = i => { S.cell = i; S.tries = 0; fx({ k: 'pick', i }); F.ask(); };
   F.ask = () => {
     calm(); const l = S.letters[S.cell]; S.tries++; S.q = { l, i: draw(l) };
     Object.assign(S, { phase: 'ask', buzz: null, cand: null, steal: -1, said: null, askAt: now() }); S.msg = 'اللي يعرف يضغط الزر';
-    fx({ k: 'ask' }); limit(S.cfg.read, 'none'); const L = LV[S.cfg.lv];
+    fx({ k: 'ask', q: cur().q }); limit(S.cfg.read, 'none'); const L = LV[S.cfg.lv];
     for (const p of S.players) if (p.bot && p.team < 2 && rnd(100) < L.hit * 100) bot(p.id, span(...L.t), 'buzz');
   };
   F.lock = () => { // أسرع واحد بعد ما نساوي فرق النت
     const c = S.cand; if (!c || !c.length) return; c.sort((a, b) => a.rt - b.rt); const w = c[0]; calm();
-    S.cand = null; S.buzz = w.id; S.phase = 'ans'; const p = P(w.id); S.msg = p.name + ' ضغط أول'; fx({ k: 'buzz', t: p.team, id: p.id }); limit(S.cfg.ans, 'late');
+    S.cand = null; S.buzz = w.id; S.phase = 'ans'; const p = P(w.id); S.msg = p.name + ' ضغط أول'; fx({ k: 'buzz', t: p.team, id: p.id }); say('buzz'); limit(S.cfg.ans, 'late');
     if (p.bot) bot(p.id, span(1.8, 3.5), 'ans');
   };
   F.none = () => { if (S.cand) return F.lock(); reveal('محد ضغط'); };
@@ -108,26 +113,27 @@ function Game(S, env) { // env: now(), fx(e), changed(), Q
     fx({ k: 'bad' });
     if (S.phase === 'ans') {
       const o = 1 - P(S.buzz).team; calm(); if (!team(o, true).length) return reveal('إجابة غلط');
-      S.phase = 'steal'; S.steal = o; S.msg = 'غلط! الفرصة عند ' + name(o); limit(S.cfg.ans + 3, 'late2');
+      S.phase = 'steal'; S.steal = o; S.msg = 'غلط! الفرصة عند ' + name(o); say('steal'); limit(S.cfg.ans + 3, 'late2');
       const b = team(o, true).filter(p => p.bot); if (b.length && b.length === team(o, true).length) bot(pick(b).id, span(3, 6), 'ans');
     } else reveal('محد جابها');
   };
   F.late2 = () => wrong();
-  const reveal = m => { calm(); S.phase = 'show'; S.won = -1; S.msg = m; fx({ k: 'none' }); later(3800, S.tries < 2 ? 'ask' : 'swap'); };
+  const reveal = m => { calm(); S.phase = 'show'; S.won = -1; S.msg = m; fx({ k: 'none' }); say(m === 'محد ضغط' ? 'none' : 'miss'); later(3800, S.tries < 2 ? 'ask' : 'swap'); };
   F.swap = () => { S.turn = 1 - S.turn; F.pick(); };
   const correct = t => {
-    calm(); S.own[S.cell] = t; S.turn = t; S.won = t; S.phase = 'show'; S.msg = 'صح! الحرف للفريق ' + S.teams[t].name; fx({ k: 'good', t, i: S.cell });
+    calm(); S.own[S.cell] = t; S.turn = t; S.won = t; S.phase = 'show'; S.msg = 'صح! الحرف للفريق ' + S.teams[t].name; fx({ k: 'good', t, i: S.cell }); say('good');
     const r = route(S.own, t); if (r.need === 0) { S.path = r.path; later(2200, 'rwin'); } else later(2800, 'pick');
   };
   F.rwin = () => {
     calm(); const t = S.won; S.teams[t].wins++; S.first = 1 - t; const end = S.teams[t].wins > S.cfg.best / 2;
-    S.phase = end ? 'win' : 'rwin'; S.msg = end ? name(t) + ' فاز باللعبة!' : name(t) + ' وصّل طريقه!'; fx({ k: end ? 'win' : 'rwin', t }); if (!end) later(7000, 'round');
+    S.phase = end ? 'win' : 'rwin'; S.msg = end ? name(t) + ' فاز باللعبة!' : name(t) + ' وصّل طريقه!'; fx({ k: end ? 'win' : 'rwin', t }); say(end ? 'win' : 'rwin'); if (!end) later(7000, 'round');
   };
   const answerer = p => S.phase === 'ans' ? p.id === S.buzz : S.phase === 'steal' && p.team === S.steal;
   const actor = t => S.phase === 'ans' ? P(S.buzz).team : t;
   function act(id, m) {
     const p = P(id); if (!p) return;
     if (m.a === 'team' && [0, 1, 2].includes(m.v) && (S.phase === 'lobby' || S.buzz !== id)) { if (m.v < 2 || !S.players.some(x => x.team === 2 && x.on && x.id !== id)) p.team = m.v; }
+    else if (m.a === 'av') p.av = (p.av + 1) % 10;
     else if (m.a === 'pick' && S.phase === 'pick' && p.team === S.turn && Number.isInteger(m.i) && S.own[m.i] === -1) choose(m.i);
     else if (m.a === 'buzz' && S.phase === 'ask' && p.team < 2) {
       const e = now() - S.askAt, rt = Math.min(e, Math.max(e - 700, Number(m.rt) || e));
@@ -155,8 +161,8 @@ function Game(S, env) { // env: now(), fx(e), changed(), Q
   function enter(id, nm) {
     nm = String(nm || '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'لاعب';
     let p = P(id) || S.players.find(x => !x.on && !x.bot && x.name === nm); // نفس الاسم يرجع لمكانه
-    if (p) { if (S.buzz === p.id) S.buzz = id; p.id = id; p.name = nm; p.on = true; }
-    else { if (S.players.length >= 20) return false; const base = nm; for (let k = 2; S.players.some(x => x.name === nm); k++) nm = base + ' ' + k; S.players.push({ id, name: nm, on: true, team: team(0).length <= team(1).length ? 0 : 1 }); }
+    if (p) { if (S.buzz === p.id) S.buzz = id; p.id = id; if (!S.players.some(x => x !== p && x.name === nm)) p.name = nm; p.on = true; }
+    else { if (S.players.length >= 20) return false; const base = nm; for (let k = 2; S.players.some(x => x.name === nm); k++) nm = base + ' ' + k; S.players.push({ id, name: nm, on: true, av: [0, 1, 2, 3, 4, 5, 7, 8, 9, 6].find(a => !S.players.some(x => x.av === a)) || 0, team: team(0).length <= team(1).length ? 0 : 1 }); }
     env.changed(); return true;
   }
   const admin = {
@@ -165,7 +171,7 @@ function Game(S, env) { // env: now(), fx(e), changed(), Q
     lobby() { calm(); Object.assign(S, { phase: 'lobby', round: 0, q: null, cell: -1, buzz: null, cand: null, said: null, path: [], won: -1, msg: '', own: Array(25).fill(-1) }); S.teams.forEach(t => { t.wins = 0; }); S.players = S.players.filter(p => p.on); },
     cfg(k, v) { if (S.phase === 'lobby' && k in CFG) S.cfg[k] = v; },
     name(t, v) { S.teams[t].name = String(v).trim().slice(0, 14) || S.teams[t].name; },
-    bot(t) { const n = BOTS.find(b => !S.players.some(p => p.name === b)); if (n && S.players.length < 20) S.players.push({ id: 'b' + rnd(1e9), name: n, bot: true, on: true, team: t }); },
+    bot(t) { const n = BOTS.find(b => !S.players.some(p => p.name === b[0])); if (n && S.players.length < 20) S.players.push({ id: 'b' + rnd(1e9), name: n[0], av: ([4, 5, 6, 9].includes(n[1]) ? [n[1], 4, 5, 6, 9] : [n[1], 0, 1, 2, 3, 7, 8]).find(a => !S.players.some(p => p.av === a)) ?? n[1], bot: true, on: true, team: t }); },
     kick(id) { if (S.phase === 'lobby') S.players = S.players.filter(p => p.id !== id); },
     move(id) { const p = P(id); if (p && S.phase === 'lobby') p.team = p.team === 0 ? 1 : 0; },
     mix() { if (S.phase !== 'lobby') return; shuffle(S.players.filter(p => p.team < 2)).forEach((p, i) => { p.team = i % 2; }); }
@@ -182,6 +188,6 @@ function Game(S, env) { // env: now(), fx(e), changed(), Q
     shift(ms) { for (const x of [S.dl, S.nx, ...S.bots]) if (x) x.at += ms; if (S.askAt) S.askAt += ms; }
   };
 }
-root.Horoof = { Game, fresh, route, right, norm, rnd, edge, near };
+root.Horoof = { SAY, vid, Game, fresh, route, right, norm, rnd, edge, near };
 if (typeof module !== 'undefined') module.exports = root.Horoof;
 })(typeof window === 'undefined' ? globalThis : window);

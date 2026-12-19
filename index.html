@@ -3,27 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#1b1030">
+<meta name="theme-color" content="#12071f">
 <title>حروف مع محفد</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M32 2 58 17V47L32 62 6 47V17Z' fill='%23c9964a'/><path d='M32 8 53 20V44L32 56 11 44V20Z' fill='%23fbf1dc'/><text x='32' y='42' font-size='32' font-family='Arial' font-weight='900' text-anchor='middle' fill='%233b2450'>ح</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&family=Lalezar&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-<div id="sky"><div id="stars"></div><div id="moon"></div>
-<svg id="dunes" viewBox="0 0 1600 420" preserveAspectRatio="none" aria-hidden="true"><defs>
-<linearGradient id="d1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a3a63"/><stop offset="1" stop-color="#3b2149"/></linearGradient>
-<linearGradient id="d2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4d2a54"/><stop offset="1" stop-color="#26143a"/></linearGradient>
-<linearGradient id="d3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#301a42"/><stop offset="1" stop-color="#160b24"/></linearGradient></defs>
-<path fill="url(#d1)" d="M0 190C180 90 330 60 520 130S900 210 1080 110 1420 60 1600 150V420H0Z"/><path fill="url(#d2)" d="M0 250C240 300 380 150 640 190S1040 320 1260 210 1500 180 1600 230V420H0Z"/><path fill="url(#d3)" d="M0 340C200 250 460 270 700 320S1240 260 1600 330V420H0Z"/></svg></div>
+<div id="sky"></div>
 <div id="home"></div>
 <div id="lobby" hidden></div>
 <main id="game" hidden>
-  <section class="team t0" id="team0"></section>
-  <section id="boardBox"><div id="roundTag"></div><svg id="board" role="group" aria-label="لوحة الحروف"></svg></section>
-  <section class="team t1" id="team1"></section>
+  <div id="scene">
+    <img id="bg" src="img/stage.webp" alt="" draggable="false">
+    <i class="beam b1"></i><i class="beam b2"></i><i class="beam b3"></i><i class="beam b4"></i>
+    <section id="boardBox"><svg id="board" role="group" aria-label="لوحة الحروف"></svg><div id="host"><img src="img/host-n.webp" alt="محفد" draggable="false"></div></section>
+    <div id="people" aria-hidden="true"></div>
+    <img id="fg" src="img/front.webp" alt="" draggable="false">
+    <section class="team t0" id="team0"></section>
+    <section class="team t1" id="team1"></section>
+  </div>
+  <div id="roundTag"></div>
   <section id="panel"><div id="timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle id="arc" cx="22" cy="22" r="19" pathLength="100"/></svg><b></b></div><div id="qbox"><small id="msg"></small><p id="q"></p></div><div id="ctl"></div></section>
+  <div id="title" hidden></div>
 </main>
 <div id="over" hidden></div>
 <div id="tools" hidden></div>
@@ -32,6 +35,6 @@
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="questions.js?v=1"></script><script src="game.js?v=1"></script><script src="net.js?v=1"></script><script src="ui.js?v=1"></script>
+<script src="questions.js?v=3"></script><script src="game.js?v=3"></script><script src="net.js?v=3"></script><script src="ui.js?v=3"></script>
 </body>
 </html>
