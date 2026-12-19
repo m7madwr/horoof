@@ -28,7 +28,7 @@ const Snd = (() => {
   const P = {}; for (const k in S) P[k] = (...a) => { if (ac && ac.state === 'running') S[k](...a); };
   /* صوت محفد: ملفات مسجلة */
   let cur = null, seq = 0; const raw = new Map();
-  const get = id => { if (!raw.has(id)) raw.set(id, fetch('vo/' + id + '.mp3?v=2').then(r => { if (!r.ok) throw Error('vo ' + id); return r.arrayBuffer(); }).catch(e => { raw.delete(id); throw e; })); return raw.get(id); };
+  const get = id => { if (!raw.has(id)) raw.set(id, fetch('vo/' + id + '.mp3?v=4').then(r => { if (!r.ok) throw Error('vo ' + id); return r.arrayBuffer(); }).catch(e => { raw.delete(id); throw e; })); return raw.get(id); };
   P.voOn = v => { if (v === undefined) return LS('vo') === null ? wide : LS('vo') === '1'; LS('vo', v ? '1' : '0'); if (!v) P.hush(); };
   P.hush = () => { seq++; if (cur) { const c = cur; cur = null; c.g.gain.setTargetAtTime(0, ac.currentTime, .03); c.n.stop(ac.currentTime + .15); } };
   P.talking = () => !!cur;
