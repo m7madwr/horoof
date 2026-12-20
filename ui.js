@@ -6,6 +6,9 @@ const LS = (k, v) => store(localStorage, k, v), SS = (k, v) => store(sessionStor
 const rid = () => 'g' + [...crypto.getRandomValues(new Uint8Array(9))].map(x => (x % 36).toString(36)).join('');
 let role = null, V = null, me = null, G = null, net = null, code = '', status = '', endAt = 0, askAt = 0, pressed = false, up = false, wide = false;
 const link = () => location.protocol.startsWith('http') && code ? location.origin + location.pathname + '?r=' + code : '';
+const IMG = n => `img/${n}.webp?v=6`;
+const I = (d, w = 2) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:${w}">${d}</svg>`;
+const IC = { x: I('<path d="M6 6l12 12M18 6 6 18"/>', 2.6), swap: I('<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', 2.4), face: I('<path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300M19.500 3.500v4h-4"/>', 2.8), h: I('<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>', 2.6), v: I('<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>', 2.6) };
 const local = () => !location.protocol.startsWith('http') || /^(localhost|127\.|\[::1\])/.test(location.hostname);
 const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3200); };
 
@@ -59,17 +62,17 @@ function frame(t) {
 /* ---------- المسرح ---------- */
 let mood = 'n', moodEnd = 0, tmood = [null, null], face = '';
 const feel = (m, ms, a = null, b = null) => { mood = m; moodEnd = performance.now() + ms; tmood = [a, b]; people(); };
-function hostFace(t) { if (moodEnd && t > moodEnd) { moodEnd = 0; mood = 'n'; tmood = [null, null]; people(); } const f = Snd.talking() ? (Math.floor(t / 170) % 2 ? 't' : 'n') : mood; if (f !== face) { face = f; $('#host img').src = `img/host-${f}.webp`; } }
+function hostFace(t) { if (moodEnd && t > moodEnd) { moodEnd = 0; mood = 'n'; tmood = [null, null]; people(); } const f = Snd.talking() ? (Math.floor(t / 170) % 2 ? 't' : 'n') : mood; if (f !== face) { face = f; $('#host img').src = IMG('host-' + f); } }
 function people() {
   if (!V || V.phase === 'lobby') return; let h = '';
-  for (const t of [0, 1]) { const a = V.players.filter(p => p.team === t), g = Math.min(128, 290 / Math.max(1, a.length - 1)); a.forEach((p, i) => { const x = (t ? 235 : 1685) + (i - (a.length - 1) / 2) * g, hot = p.id === V.buzz && V.phase === 'ans'; h += `<div class="av t${t} ${hot ? 'hot' : ''} ${p.on ? '' : 'off'}" style="left:${x - 98}px;z-index:${hot ? 9 : i % 2}"><img src="img/c${p.av || 0}-${tmood[t] || 'n'}.webp" alt=""></div>`; }); }
+  for (const t of [0, 1]) { const a = V.players.filter(p => p.team === t), g = Math.min(128, 290 / Math.max(1, a.length - 1)); a.forEach((p, i) => { const x = (t ? 235 : 1685) + (i - (a.length - 1) / 2) * g, hot = p.id === V.buzz && V.phase === 'ans'; h += `<div class="av t${t} ${hot ? 'hot' : ''} ${p.on ? '' : 'off'}" style="left:${x - 98}px;z-index:${hot ? 9 : i % 2}"><img src="${IMG(`c${p.av || 0}-${tmood[t] || 'n'}`)}" alt=""></div>`; }); }
   put('#people', h);
 }
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 function shot(x, y, frames, ms) { if (!wide || still.matches) return; const s = $('#scene'); s.style.transformOrigin = `${x}px ${y}px`; s.getAnimations().forEach(a => a.cancel()); s.animate(frames, { duration: ms, easing: 'cubic-bezier(.45,0,.2,1)' }); }
 function fit() {
   wide = innerWidth > 820 && innerWidth / innerHeight > 1.05 && innerHeight > 560; document.body.classList.toggle('w', wide);
-  const g = $('#game'), k = Math.min(innerWidth / 1920, innerHeight / 1080); g.style.transform = wide ? `translate(${(innerWidth - 1920 * k) / 2}px,${(innerHeight - 1080 * k) / 2}px) scale(${k})` : '';
+  const g = $('#game'), k = Math.min(innerWidth / 1920, innerHeight / 1080); const m = wide ? `translate(${(innerWidth - 1920 * k) / 2}px,${(innerHeight - 1080 * k) / 2}px) scale(${k})` : ''; g.style.transform = m; document.body.style.setProperty('--fit', m || 'none');
 }
 addEventListener('resize', fit);
 function onFx(e) {
@@ -91,30 +94,29 @@ const R = 60, W = Math.sqrt(3) * R, cell = (r, c) => [W * (c + Math.abs(r % 2) /
 const PX = 62, PY = 56, BW = W * 5.5 + PX * 2, BH = R * 8 + PY * 2; // إطار اللوحة حول الخلايا
 const pt = (k, r) => { const a = (60 * k - 30) * Math.PI / 180; return [Math.cos(a) * r, Math.sin(a) * r]; };
 const hex = r => [0, 1, 2, 3, 4, 5].map(k => pt(k, r).map(n => n.toFixed(1)).join(',')).join(' ');
-const grad = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const VB = [-W / 2 - PX, -R - PY, BW, BH].map(n => n.toFixed(1)).join(' '), TILE = ['t0', 't1'];
+const bed = () => `<image href="${IMG('board')}" x="${-W / 2 - PX}" y="${-R - PY}" width="${BW}" height="${BH}" preserveAspectRatio="none"/>`;
+const tile = n => `<image class="tile" href="${IMG('cell-' + n)}" x="-62" y="-62" width="124" height="124"/>`;
+// اسم اللعبة مكتوب داخل الخلية: برتقالي، أصفر، أخضر
+const HERO = {}; [[1, 3, 'حروف', 't0'], [2, 3, 'مع', 'cur'], [3, 3, 'محفد', 't1']].forEach(([r, c, w, k]) => [...w].forEach((l, i) => { HERO[r * 5 + c - i] = [l, k]; }));
+const heroBoard = () => `<svg viewBox="${VB}" role="img" aria-label="حروف مع محفد">${bed()}${Array.from({ length: 25 }, (_, i) => `<g class="cell ${HERO[i] ? 'k-' + HERO[i][1] : ''}" transform="translate(${at(i).map(n => n.toFixed(1))})">${tile(HERO[i] ? HERO[i][1] : 'free')}<text y="20">${HERO[i] ? HERO[i][0] : ''}</text></g>`).join('')}</svg>`;
 function buildBoard() {
-  const X = -W / 2 - PX, Y = -R - PY, f = n => n.toFixed(1), box = (d, rx, more) => `<rect x="${f(X + d)}" y="${f(Y + d)}" width="${f(BW - d * 2)}" height="${f(BH - d * 2)}" rx="${rx}" ${more}/>`;
-  let h = '<defs>' + grad('fFree', '#ffffff', '#dfe6ef') + grad('f0', '#ffa73c', '#e56a00') + grad('f1', '#41c767', '#12803a') + grad('fCur', '#fff07a', '#ffc400') + grad('e0', '#f58a14', '#d45f00') + grad('e1', '#27a24c', '#0f6e31') + grad('fr', '#ffffff', '#8fa3bf') + `<clipPath id="bc">${box(9, 25, '')}</clipPath></defs>`;
-  // الإطار، وخلايا الحواف بلون كل فريق: يمين ويسار للأول، فوق وتحت للثاني
-  h += box(0, 34, 'fill="url(#fr)"') + `<g clip-path="url(#bc)">` + box(0, 0, 'fill="#0a1730"');
-  const ring = (t, r, c) => { h += `<polygon transform="translate(${cell(r, c).map(f)})" points="${hex(R - 2.5)}" fill="url(#e${t})"/>`; };
-  for (let r = 0; r < 5; r++) { ring(0, r, -1); ring(0, r, 5); } for (let c = -1; c < 6; c++) { ring(1, -1, c); ring(1, 5, c); }
-  h += '</g>';
-  for (let i = 0; i < 25; i++) h += `<g class="cell" data-i="${i}" transform="translate(${at(i).map(f)})"><polygon class="side" points="${hex(R - 2.5)}"/><g class="up"><polygon class="face" points="${hex(R - 5.5)}"/><polygon class="rim" points="${hex(R - 8)}"/><text y="20"></text></g></g>`;
-  const b = $('#board'); b.setAttribute('viewBox', `${f(X)} ${f(Y)} ${f(BW)} ${f(BH)}`); b.innerHTML = h;
+  let h = bed();
+  for (let i = 0; i < 25; i++) h += `<g class="cell" data-i="${i}" transform="translate(${at(i).map(n => n.toFixed(1))})"><g class="up">${tile('free')}<polygon class="rim" points="${hex(R - 5)}"/><text y="20"></text></g></g>`;
+  const b = $('#board'); b.setAttribute('viewBox', VB); ['free', 't0', 't1', 'cur'].forEach(n => { new Image().src = IMG('cell-' + n); }); b.innerHTML = h;
   const hit = e => { const g = e.target.closest('.cell.can'); if (g) act({ a: 'pick', i: +g.dataset.i }); };
   b.addEventListener('click', hit); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hit(e); } });
 }
-let oldOwn = null, oldRound = 0;
+let oldOwn = null, oldRound = 0, hero = false;
 function drawBoard() {
-  const p = mine(), can = V.phase === 'pick' && p && p.team === V.turn;
-  document.querySelectorAll('.cell').forEach((g, i) => {
-    const o = V.own[i], k = V.path.indexOf(i), free = can && o < 0, cl = ['cell'];
-    g.querySelector('text').textContent = V.letters[i] || '';
+  const p = mine(), can = V.phase === 'pick' && p && p.team === V.turn, name = V.phase === 'title' && V.round === 1, reveal = hero && !name; hero = name;
+  document.querySelectorAll('#board .cell').forEach((g, i) => {
+    const o = V.own[i], k = V.path.indexOf(i), free = can && o < 0, cl = ['cell'], H = name && (HERO[i] || ['', 'free']);
+    const k1 = H ? H[1] : o >= 0 ? TILE[o] : V.cell === i ? 'cur' : 'free', im = g.querySelector('.tile'), hr = IMG('cell-' + k1); g.querySelector('text').textContent = H ? H[0] : V.letters[i] || ''; if (im.getAttribute('href') !== hr) im.setAttribute('href', hr);
     const flip = oldOwn && oldRound === V.round && oldOwn[i] < 0 && o >= 0;
-    if (o >= 0) cl.push('c' + o); else if (V.cell === i) cl.push('cur');
+    cl.push('k-' + k1); if (reveal) { g.style.setProperty('--d', (i % 5 + Math.floor(i / 5)) * 45 + 'ms'); g.classList.add('deal'); setTimeout(() => g.classList.remove('deal'), 1100); }
     if (free) cl.push('can'); if (k >= 0) cl.push('path'); else if (flip || o >= 0 && g.classList.contains('flip')) cl.push('flip');
-    const c = cl.join(' '); if (g.getAttribute('class') !== c) g.setAttribute('class', c); if (flip) setTimeout(() => g.classList.remove('flip'), 750); if (k >= 0) g.style.setProperty('--k', k);
+    if (g.classList.contains('deal')) cl.push('deal'); const c = cl.join(' '); if (g.getAttribute('class') !== c) g.setAttribute('class', c); if (flip) setTimeout(() => g.classList.remove('flip'), 750); if (k >= 0) g.style.setProperty('--k', k);
     if (free) { g.setAttribute('tabindex', 0); g.setAttribute('role', 'button'); g.setAttribute('aria-label', 'حرف ' + V.letters[i]); } else ['tabindex', 'role', 'aria-label'].forEach(a => g.removeAttribute(a));
   });
   oldOwn = V.own.slice(); oldRound = V.round;
@@ -122,7 +124,7 @@ function drawBoard() {
 
 /* ---------- الشاشات ---------- */
 const mine = () => V && V.players.find(p => p.id === me), nm = id => (V.players.find(p => p.id === id) || {}).name || '';
-const DIR = ['↔ يوصل اليمين باليسار', '↕ يوصل فوق بتحت'], keys = {};
+const DIR = [IC.h + 'يوصل اليمين باليسار', IC.v + 'يوصل فوق بتحت'], keys = {};
 function put(sel, html) { // ما نعيد الرسم إلا إذا تغير شي، ونحافظ على اللي ينكتب
   if (keys[sel] === html) return false; keys[sel] = html;
   const b = $(sel), f = document.activeElement, id = f && f !== b && b.contains(f) && f.id, v = id && f.value, s = id && f.selectionStart; b.innerHTML = html;
@@ -130,24 +132,24 @@ function put(sel, html) { // ما نعيد الرسم إلا إذا تغير ش�
   return true;
 }
 const show = id => { for (const s of ['home', 'lobby', 'game']) $('#' + s).hidden = s !== id; $('#tools').hidden = id === 'home'; };
-const LOGO = '<h1 class="logo">حروف<i>مع</i>محفد</h1>';
 const roomArg = () => new URLSearchParams(location.search).get('r') || '';
+const ext = (t, l) => l.map(([c, x, z]) => `<div class="av t${t}" style="left:${x - 98}px;z-index:${z}"><img src="${IMG(`c${c}-h`)}" alt=""></div>`).join('');
+const heroScene = f => `<div class="hs"><img class="hbg" src="${IMG('stage')}" alt=""><h1 class="hb">${heroBoard()}</h1><img class="hh" src="${IMG('host-h')}" alt=""><div class="hp">${ext(1, [[4, 150, 0], [1, 300, 1]])}${ext(0, [[0, 1620, 1], [5, 1770, 0]])}</div><img class="hf" src="${IMG('front')}" alt=""><b class="hn" style="left:43px">الأخضر</b><b class="hn" style="left:1493px">البرتقالي</b>${f}</div>`;
 function home() {
-  show('home'); $('#over').hidden = true; const r = roomArg(), old = LS('state');
-  put('#home', `<div>${LOGO}<div class="mini" aria-hidden="true">${[...'ابتثج'].map(c => `<span>${c}</span>`).join('')}</div><div class="card"><input id="nm" class="field" maxlength="14" placeholder="اسمك" aria-label="اسمك" autocomplete="nickname" value="${esc(LS('name') || '')}">
-  ${r ? `<button class="btn" data-a="join">ادخل الغرفة ${esc(r)}</button><button class="btn dim sm" data-a="fresh">أبي غرفة جديدة</button>` : `<button class="btn" data-a="host">سوّ غرفة جديدة</button>${old ? '<button class="btn dim" data-a="resume">كمّل لعبتك السابقة</button>' : ''}<div class="or">أو ادخل غرفة خويك</div><div class="row"><input id="cd" class="field" inputmode="numeric" maxlength="5" placeholder="كود الغرفة" aria-label="كود الغرفة"><button class="btn" data-a="join">ادخل</button></div>`}
-  <button class="btn dim sm" data-a="help">كيف نلعب؟</button></div></div>`);
+  show('home'); $('#over').hidden = true; const r = roomArg(), old = LS('state'), field = `<input id="nm" name="nickname" class="field" maxlength="14" placeholder="اكتب اسمك…" aria-label="اسمك" autocomplete="nickname" spellcheck="false" value="${esc(LS('name') || '')}">`, how = '<button class="link" data-a="help">كيف نلعب؟</button>';
+  put('#home', heroScene(`<div class="dock">${r ? `<div class="row">${field}<button class="btn" data-a="join">ادخل الغرفة ${esc(r)}</button></div><div class="links"><button class="link" data-a="fresh">أبي غرفة جديدة</button>${how}</div>`
+    : `<div class="row">${field}<button class="btn" data-a="host">سوّ غرفة جديدة</button></div><div class="row"><input id="cd" name="room" class="field" inputmode="numeric" maxlength="5" placeholder="كود غرفة خويك…" aria-label="كود الغرفة" autocomplete="off"><button class="btn dim" data-a="join">ادخل غرفته</button></div><div class="links">${old ? '<button class="link" data-a="resume">كمّل لعبتك السابقة</button>' : ''}${how}</div>`}</div>`));
 }
 const seg = (k, v, o) => `<span class="seg">${o.map(([x, t]) => `<button data-a="cfg" data-k="${k}" data-v="${x}" class="${x === v ? 'on' : ''}" aria-pressed="${x === v}">${t}</button>`).join('')}</span>`;
 let qrKey = '', qrSvg = '';
 const qr = t => { if (t !== qrKey) { qrKey = t; try { const q = qrcode(0, 'M'); q.addData(t); q.make(); qrSvg = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { qrSvg = ''; } } return qrSvg; };
 function lobby() {
   const h = role === 'host', p = mine(), pres = V.players.find(x => x.team === 2), c = V.cfg;
-  const person = (x, t) => `<div class="pl ${x.id === me ? 'me' : ''} ${x.on ? '' : 'off'}">${x.id === me ? `<button class="face" data-a="av" aria-label="غيّر شكلك" title="غيّر شكلك"><img src="img/c${x.av || 0}-n.webp" alt=""><i>⟳</i></button>` : `<span class="face"><img src="img/c${x.av || 0}-n.webp" alt=""></span>`}<b>${esc(x.name)}${x.bot ? ' 🤖' : ''}</b>${h ? `<button data-a="move" data-id="${esc(x.id)}" aria-label="انقله للفريق الثاني">⇄</button>${x.id === me ? '' : `<button data-a="kick" data-id="${esc(x.id)}" aria-label="شيله">✕</button>`}` : ''}</div>`;
-  const col = t => `<div class="card lteam t${t}">${h ? `<input id="tn${t}" class="field" data-tn="${t}" maxlength="14" aria-label="اسم الفريق" value="${esc(V.teams[t].name)}">` : `<h3>${esc(V.teams[t].name)}</h3>`}<div class="dir">${DIR[t]}</div>${V.players.filter(x => x.team === t).map(x => person(x, t)).join('')}<div class="sp"></div>${p && p.team !== t ? `<button class="btn dim sm" data-a="team" data-v="${t}">العب مع ${esc(V.teams[t].name)}</button>` : ''}${h ? `<button class="btn dim sm" data-a="bot" data-v="${t}">+ لاعب كمبيوتر</button>` : ''}</div>`;
-  put('#lobby', `<div>${LOGO}<div class="lgrid">${col(0)}<div class="card code">${link() && !local() ? `<div class="qr">${qr(link())}</div>` : ''}<span>كود الغرفة</span><div class="num">${esc(code || '.....')}</div>${status ? `<small>${esc(status)}</small>` : ''}${link() ? '<button class="btn sm" data-a="copy">انسخ رابط الغرفة</button>' : ''}</div>${col(1)}</div>
-  <div class="card opts"><label>المقدم: <b>${pres ? esc(pres.name) : 'بدون (الإجابة كتابة)'}</b></label>${p && !pres ? '<button class="btn dim sm" data-a="team" data-v="2">أنا المقدم</button>' : ''}${h ? `<label>جولات اللعبة ${seg('best', c.best, [[1, '1'], [3, '3'], [5, '5']])}</label><label>ثواني الإجابة ${seg('ans', c.ans, [[8, '8'], [12, '12'], [20, '20']])}</label><label>الكمبيوتر ${seg('lv', c.lv, [[0, 'سهل'], [1, 'وسط'], [2, 'صعب']])}</label><button class="btn dim sm" data-a="seat">${p ? 'خل هالجهاز شاشة عرض بس' : 'أبي ألعب من هالجهاز'}</button>` : ''}</div>
-  <div class="go">${h ? '<button class="btn" data-a="start">ابدأ اللعب</button><button class="btn dim" data-a="mix">وزّع الفرق عشوائي</button>' : '<span>ننتظر صاحب الغرفة يبدأ...</span>'}</div></div>`);
+  const pic = x => `<img src="${IMG(`c${x.av || 0}-n`)}" alt="">`;
+  const person = x => `<div class="pl ${x.id === me ? 'me' : ''} ${x.on ? '' : 'off'}">${x.id === me ? `<button class="face" data-a="av" aria-label="غيّر شكلك" title="غيّر شكلك">${pic(x)}<i>${IC.face}</i></button>` : `<span class="face">${pic(x)}</span>`}${h ? `<span class="pt"><button data-a="move" data-id="${esc(x.id)}" aria-label="انقل ${esc(x.name)} للفريق الثاني" title="انقله للفريق الثاني">${IC.swap}</button>${x.id === me ? '' : `<button data-a="kick" data-id="${esc(x.id)}" aria-label="شيل ${esc(x.name)}" title="شيله">${IC.x}</button>`}</span>` : ''}<b>${esc(x.name)}</b><small>${x.id === me ? 'أنت' : x.bot ? 'كمبيوتر' : x.on ? 'معنا' : 'انقطع'}</small></div>`;
+  const col = t => { const L = V.players.filter(x => x.team === t); return `<section class="lteam t${t}"><header>${h ? `<input id="tn${t}" class="tname" name="team${t}" data-tn="${t}" maxlength="14" aria-label="اسم الفريق" autocomplete="off" spellcheck="false" value="${esc(V.teams[t].name)}">` : `<h2 class="tname">${esc(V.teams[t].name)}</h2>`}<div class="dir">${DIR[t]}</div></header><div class="cast">${L.map(person).join('') || '<p class="none">ما فيه أحد للحين. أرسل رابط الغرفة لأخوياك.</p>'}</div><footer>${p && p.team !== t ? `<button class="btn dim sm" data-a="team" data-v="${t}">العب معهم</button>` : ''}${h ? `<button class="btn dim sm" data-a="bot" data-v="${t}">ضيف لاعب كمبيوتر</button>` : ''}</footer></section>`; };
+  put('#lobby', `<div><div class="lgrid">${col(0)}<div class="code"><h1 class="logo">حروف<i>مع</i>محفد</h1>${link() && !local() ? `<div class="qr">${qr(link())}</div>` : ''}<span>كود الغرفة</span><div class="num" translate="no">${esc(code || '…')}</div>${status ? `<small>${esc(status)}</small>` : ''}${link() ? '<button class="btn sm dim" data-a="copy">انسخ رابط الغرفة</button>' : ''}${h ? '<button class="btn big" data-a="start">ابدأ اللعب</button>' : '<p>ننتظر صاحب الغرفة يبدأ…</p>'}</div>${col(1)}</div>
+  <div class="opts"><div><span>المقدم</span><b>${pres ? esc(pres.name) : 'ما فيه، تجاوبون كتابة'}</b>${p && !pres ? '<button class="btn dim sm" data-a="team" data-v="2">أنا المقدم</button>' : ''}</div>${h ? `<div><span>عدد الجولات</span>${seg('best', c.best, [[1, '1'], [3, '3'], [5, '5']])}</div><div><span>ثواني الإجابة</span>${seg('ans', c.ans, [[8, '8'], [12, '12'], [20, '20']])}</div><div><span>مستوى الكمبيوتر</span>${seg('lv', c.lv, [[0, 'سهل'], [1, 'وسط'], [2, 'صعب']])}</div><div class="ends"><button class="link" data-a="mix">وزّع الفرق عشوائي</button><button class="link" data-a="seat">${p ? 'خل هالجهاز شاشة عرض بس' : 'أبي ألعب من هالجهاز'}</button></div>` : ''}</div></div>`);
 }
 function teamBox(t) {
   const need = Math.ceil(V.cfg.best / 2), hot = V.phase === 'pick' ? V.turn === t : V.phase === 'ans' ? (V.players.find(p => p.id === V.buzz) || {}).team === t : V.phase === 'steal' ? V.steal === t : V.won === t;
@@ -156,29 +158,29 @@ function teamBox(t) {
 }
 function panel() {
   const p = mine(), ph = V.phase, pres = p && p.team === 2, s = V.said; let m = V.msg, c = '';
-  if (s && s.t && ['show', 'steal'].includes(ph)) m = `${nm(s.id)} قال «${s.t}» · ${m}`; else if (s && s.late && ph === 'steal') m = 'خلص وقته! الفرصة عند الفريق ' + V.teams[V.steal].name;
-  $('#msg').textContent = up || role === 'host' ? m : 'انقطع الاتصال، نحاول نرجعك...';
+  if (s && s.t && ['show', 'steal'].includes(ph)) m = `${nm(s.id)} قال «${s.t}»، ${m}`; else if (s && s.late && ph === 'steal') m = 'خلص وقته! الفرصة عند الفريق ' + V.teams[V.steal].name;
+  $('#msg').textContent = up || role === 'host' ? m : 'انقطع الاتصال، نحاول نرجعك…';
   const L = V.l ? `<em>${V.l}</em>` : '';
-  put('#q', ph === 'title' ? 'نبدأ الحين!' : ph === 'pick' ? (p && p.team === V.turn ? 'دوركم! اختر حرف من اللوحة' : `فريق ${esc(V.teams[V.turn].name)} يفكر...`) : ph === 'show' && V.a ? `${L}<span class="ans">${esc(V.a)}</span>` : V.q && !ph.endsWith('win') ? L + esc(V.q) : esc(V.msg));
+  put('#q', ph === 'title' ? 'أول فريق يوصّل طريقه يفوز بالجولة' : ph === 'pick' ? (p && p.team === V.turn ? 'دوركم! اختر حرف من اللوحة' : `فريق ${esc(V.teams[V.turn].name)} يفكر…`) : ph === 'show' && V.a ? `${L}<span class="ans">${esc(V.a)}</span>` : V.q && !ph.endsWith('win') ? L + esc(V.q) : esc(V.msg));
   const answering = ph === 'ans' ? V.buzz === me : ph === 'steal' && p && p.team === V.steal;
   if (pres && ['ask', 'ans', 'steal'].includes(ph)) c = `<div class="secret">الجواب: <b>${esc(V.a)}</b></div>${ph === 'ask' ? '' : '<button class="btn ok sm" data-a="yes">صح</button><button class="btn no sm" data-a="no">غلط</button>'}<button class="btn dim sm" data-a="skip">سؤال ثاني</button>`;
   else if (ph === 'ask' && p) c = `<button id="buzz" class="t${p.team}" data-a="buzz" ${pressed ? 'disabled' : ''}>${pressed ? 'ضغطت' : 'أعرفها!'}</button>`;
-  else if (answering) c = V.judged ? '<b>جاوب بصوتك!</b>' : `<form id="af"><input id="ai" class="field" maxlength="60" placeholder="تبدأ بحرف ${V.l}" autocomplete="off" enterkeyhint="send" aria-label="إجابتك"><button class="btn">جاوب</button></form>`;
+  else if (answering) c = V.judged ? '<b>جاوب بصوتك!</b>' : `<form id="af"><input id="ai" class="field" maxlength="60" placeholder="تبدأ بحرف ${V.l}…" name="answer" spellcheck="false" autocomplete="off" enterkeyhint="send" aria-label="إجابتك"><button class="btn">جاوب</button></form>`;
   if (put('#ctl', c) && $('#ai')) $('#ai').focus();
 }
 function over() {
-  const o = $('#over'), w = V.phase === 'win', on = w || V.phase === 'rwin'; o.hidden = !on; if (!on) { keys['#over'] = null; return; }
-  put('#over', `<div class="card t${V.won}"><h1>${esc(V.teams[V.won].name)}</h1><h2>${w ? 'فازوا باللعبة! 🏆' : 'وصّلوا طريقهم وخذوا الجولة!'}</h2><p>${esc(V.teams[0].name)} ${V.teams[0].wins} · ${esc(V.teams[1].name)} ${V.teams[1].wins}</p>${role === 'host' ? (w ? '<div class="go"><button class="btn" data-a="start">العبوا مرة ثانية</button><button class="btn dim" data-a="lobby">رجوع للفرق</button></div>' : '<button class="btn" data-a="next">الجولة اللي بعدها</button>') : w ? '<small>صاحب الغرفة يقدر يبدأ لعبة ثانية</small>' : ''}</div>`);
+  const o = $('#over'), w = V.phase === 'win', on = w || V.phase === 'rwin'; o.hidden = !on; $('#panel').style.visibility = on ? 'hidden' : ''; if (!on) { keys['#over'] = null; return; }
+  put('#over', `<div class="card t${V.won}"><h1>${esc(V.teams[V.won].name)}</h1><h2>${w ? 'فازوا باللعبة!' : 'وصّلوا طريقهم وخذوا الجولة!'}</h2><div class="score"><b class="t0">${esc(V.teams[0].name)} <i>${V.teams[0].wins}</i></b><b class="t1">${esc(V.teams[1].name)} <i>${V.teams[1].wins}</i></b></div>${role === 'host' ? (w ? '<div class="go"><button class="btn" data-a="start">العبوا مرة ثانية</button><button class="btn dim" data-a="lobby">رجوع للفرق</button></div>' : '<button class="btn" data-a="next">الجولة اللي بعدها</button>') : w ? '<small>صاحب الغرفة يقدر يبدأ لعبة ثانية</small>' : ''}</div>`);
 }
-function title() { const o = $('#title'), on = V.phase === 'title'; o.hidden = !on; if (on) put('#title', `${V.round === 1 ? LOGO : ''}<h2>الجولة ${V.round}</h2><p>${V.round === 1 ? 'أول فريق يوصّل طريقه يفوز بالجولة' : 'حروف جديدة وطريق جديد'}</p>`); }
+function title() { const o = $('#title'), on = V.phase === 'title' && V.round > 1; o.hidden = !on; if (on) put('#title', `<h2>الجولة ${V.round}</h2><p>حروف جديدة وطريق جديد</p>`); }
 function render() {
   if (!V) return; if (V.phase === 'lobby') { show('lobby'); $('#over').hidden = true; oldOwn = null; return lobby(); }
-  show('game'); put('#roundTag', `الجولة ${V.round} · الغرفة ${esc(code)}`); drawBoard(); teamBox(0); teamBox(1); panel(); over(); people(); title();
+  show('game'); put('#roundTag', `<b>الجولة ${V.round}</b><span>كود الغرفة <b translate="no">${esc(code)}</b></span>`); drawBoard(); teamBox(0); teamBox(1); panel(); over(); people(); title();
 }
 function take(v) { V = v; if (v.dl) endAt = performance.now() + v.dl.left; if (v.phase !== 'ask') pressed = false; render(); }
 
 /* ---------- صاحب الغرفة والضيوف ---------- */
-const act = m => { if (role === 'host') { G.act(me, m); return true; } if (net && net.send({ t: 'act', m })) return true; toast('الاتصال مقطوع، لحظة...'); return false; };
+const act = m => { if (role === 'host') { G.act(me, m); return true; } if (net && net.send({ t: 'act', m })) return true; toast('الاتصال مقطوع، لحظة…'); return false; };
 function host(resume) {
   role = 'host'; me = 'host'; SS('role', 'host'); let S, gone = 0; const conns = new Map();
   try { const o = JSON.parse(LS('state')); if (o && o.S && o.S.v === 1) { if (resume) { S = o.S; code = o.code; gone = Date.now() - o.at; } else S = Horoof.fresh(o.S); } } catch (e) { }
@@ -201,7 +203,7 @@ function host(resume) {
 }
 function join(c) {
   role = 'guest'; code = c; me = SS('id') || rid(); SS('id', me); SS('role', 'guest'); SS('code', c);
-  put('#home', `<div>${LOGO}<div class="card"><h2 id="js">ندخلك الغرفة ${esc(c)}...</h2><button class="btn dim" data-a="leave">رجوع</button></div></div>`); show('home');
+  put('#home', heroScene(`<div class="dock"><h2 id="js">ندخلك الغرفة ${esc(c)}…</h2><button class="btn dim" data-a="leave">رجوع</button></div>`)); show('home');
   const bye = t => { SS('role', null); net.stop(); V = null; role = null; home(); toast(t); };
   net = Net.join({
     code: c, hello: () => ({ t: 'hi', id: me, name: LS('name') }), onStatus(t) { const e = $('#js'); if (e && !V) e.textContent = t; }, onUp(u) { up = u; if (V) render(); },
@@ -210,14 +212,15 @@ function join(c) {
 }
 
 /* ---------- الأزرار ---------- */
-function modal(h) { $('#modal').innerHTML = `<div class="card" role="dialog" aria-modal="true">${h}</div>`; $('#modal').hidden = false; const b = $('#modal [data-a=close]'); if (b) b.focus(); }
+const behind = v => ['#home', '#lobby', '#game', '#tools', '#over'].forEach(q => { $(q).inert = v; }); let backTo = null;
+function modal(h) { if ($('#modal').hidden) backTo = document.activeElement; behind(true); $('#modal').innerHTML = `<div class="card" role="dialog" aria-modal="true">${h}</div>`; $('#modal').hidden = false; const b = $('#modal [data-a=close]'); if (b) b.focus(); }
 const HELP = '<h2>كيف نلعب؟</h2><ul><li>فريقين، وكل فريق يبي يوصّل طريق من حروفه: واحد من اليمين لليسار، والثاني من فوق لتحت.</li><li>الفريق اللي عليه الدور يختار حرف، ويطلع سؤال جوابه يبدأ بالحرف.</li><li>أول واحد يضغط «أعرفها!» يجاوب. إذا غلط تروح الفرصة للفريق الثاني.</li><li>الجواب الصح يعطي فريقك الحرف والدور اللي بعده.</li><li>إذا فيه مقدم، يقرأ الأسئلة ويحكم صح أو غلط. وإذا ما فيه، تكتبون الإجابة واللعبة تصححها.</li></ul><div class="go"><button class="btn" data-a="close">تمام</button></div>';
 function named() { const v = $('#nm').value.trim(); if (!v) { $('#nm').focus(); toast('اكتب اسمك أول'); return false; } LS('name', v); return true; }
 const A = {
   av: () => act({ a: 'av' }), vo: d => { Snd.voOn(d.v === '1'); A.sound(); },
   host: () => { if (named()) host(false); }, resume: () => { if (named()) host(true); },
   join: () => { const c = (roomArg() || $('#cd').value).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim(); if (!/^\d{5}$/.test(c)) return toast('الكود 5 أرقام'); if (named()) join(c); },
-  fresh: () => { history.replaceState(null, '', location.pathname); home(); }, help: () => modal(HELP), close: () => { $('#modal').hidden = true; },
+  fresh: () => { history.replaceState(null, '', location.pathname); home(); }, help: () => modal(HELP), close: () => { if ($('#modal').hidden) return; $('#modal').hidden = true; behind(false); if (backTo && backTo.isConnected) backTo.focus(); },
   team: d => act({ a: 'team', v: +d.v }), bot: d => G.admin('bot', +d.v), move: d => G.admin('move', d.id), kick: d => { G.kickNet(d.id); G.admin('kick', d.id); }, mix: () => G.admin('mix'), cfg: d => G.admin('cfg', d.k, +d.v),
   seat: () => { if (mine()) G.gone(me); else G.enter(me, LS('name')); }, start: () => { const e = G.admin('start'); if (e) toast(e); }, next: () => G.admin('next'), lobby: () => { G.admin('lobby'); A.close(); },
   copy: async () => { try { await navigator.clipboard.writeText(link()); toast('انتسخ الرابط، أرسله لأخوياك'); } catch (e) { modal(`<h2>رابط الغرفة</h2><input class="field" dir="ltr" readonly value="${esc(link())}"><button class="btn" data-a="close">تمام</button>`); } },
