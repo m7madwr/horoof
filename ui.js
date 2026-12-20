@@ -42,7 +42,7 @@ const Snd = (() => {
 
 /* ---------- الورق الملون والوقت ---------- */
 const SFX = new Set(['round', 'pick', 'ask', 'buzz', 'good', 'bad', 'none', 'win', 'rwin']); let conf = [], lastSec = -1;
-const confetti = t => { const C = t ? ['#e2475f', '#ffb3b5', '#ffe2a6'] : ['#17b3ab', '#8af0e2', '#ffe2a6']; for (let i = 0; i < 190; i++) conf.push({ x: Math.random() * innerWidth, y: -Math.random() * innerHeight * .8, v: 1.5 + Math.random() * 2.5, r: Math.random() * 6, w: (Math.random() - .5) * .14, s: 6 + Math.random() * 8, c: C[i % 3] }); };
+const confetti = t => { const C = t ? ['#2fb457', '#b6f5c8', '#ffffff'] : ['#ff8f1c', '#ffd39b', '#ffffff']; for (let i = 0; i < 190; i++) conf.push({ x: Math.random() * innerWidth, y: -Math.random() * innerHeight * .8, v: 1.5 + Math.random() * 2.5, r: Math.random() * 6, w: (Math.random() - .5) * .14, s: 6 + Math.random() * 8, c: C[i % 3] }); };
 function frame(t) {
   requestAnimationFrame(frame);
   if (conf.length) {
@@ -59,10 +59,10 @@ function frame(t) {
 /* ---------- المسرح ---------- */
 let mood = 'n', moodEnd = 0, tmood = [null, null], face = '';
 const feel = (m, ms, a = null, b = null) => { mood = m; moodEnd = performance.now() + ms; tmood = [a, b]; people(); };
-function hostFace(t) { if (moodEnd && t > moodEnd) { moodEnd = 0; mood = 'n'; tmood = [null, null]; people(); } const f = Snd.talking() ? (Math.floor(t / 140) % 2 ? 'h' : mood === 'h' ? 'n' : mood) : mood; if (f !== face) { face = f; $('#host img').src = `img/host-${f}.webp`; } $('#host').classList.toggle('talk', Snd.talking()); }
+function hostFace(t) { if (moodEnd && t > moodEnd) { moodEnd = 0; mood = 'n'; tmood = [null, null]; people(); } const f = Snd.talking() ? (Math.floor(t / 170) % 2 ? 't' : 'n') : mood; if (f !== face) { face = f; $('#host img').src = `img/host-${f}.webp`; } }
 function people() {
   if (!V || V.phase === 'lobby') return; let h = '';
-  for (const t of [0, 1]) { const a = V.players.filter(p => p.team === t), g = Math.min(112, 300 / Math.max(1, a.length - 1)); a.forEach((p, i) => { const x = (t ? 235 : 1685) + (i - (a.length - 1) / 2) * g, hot = p.id === V.buzz && V.phase === 'ans'; h += `<div class="av t${t} ${hot ? 'hot' : ''} ${p.on ? '' : 'off'}" style="left:${x - 78}px;z-index:${hot ? 9 : i % 2}"><img src="img/c${p.av || 0}-${tmood[t] || 'n'}.webp" alt=""></div>`; }); }
+  for (const t of [0, 1]) { const a = V.players.filter(p => p.team === t), g = Math.min(128, 290 / Math.max(1, a.length - 1)); a.forEach((p, i) => { const x = (t ? 235 : 1685) + (i - (a.length - 1) / 2) * g, hot = p.id === V.buzz && V.phase === 'ans'; h += `<div class="av t${t} ${hot ? 'hot' : ''} ${p.on ? '' : 'off'}" style="left:${x - 98}px;z-index:${hot ? 9 : i % 2}"><img src="img/c${p.av || 0}-${tmood[t] || 'n'}.webp" alt=""></div>`; }); }
   put('#people', h);
 }
 const still = matchMedia('(prefers-reduced-motion:reduce)');
@@ -74,8 +74,8 @@ function fit() {
 addEventListener('resize', fit);
 function onFx(e) {
   if (e.k === 'say') { Snd.say(e.t); return; }
-  if (e.k === 'round') { $('#scene').classList.remove('party'); shot(960, 420, [{ transform: e.first ? 'scale(1.7)' : 'scale(1.25)' }, { transform: 'scale(1)' }], e.first ? 4600 : 2200); }
-  if (e.k === 'pick') { const [x, y] = at(e.i), k = 1000 / (W * 7 + 68); shot(460 + (x + W / 2 + 34) * k, 52 + (y + R + 34) * k, [{ transform: 'scale(1)' }, { transform: 'scale(1.5)', offset: .4 }, { transform: 'scale(1.5)', offset: .6 }, { transform: 'scale(1)' }], 1700); }
+  if (e.k === 'round') { $('#scene').classList.remove('party'); shot(1020, 394, [{ transform: e.first ? 'scale(1.7)' : 'scale(1.25)' }, { transform: 'scale(1)' }], e.first ? 4600 : 2200); }
+  if (e.k === 'pick') { const [x, y] = at(e.i), k = 841 / BW; shot(600 + (x + W / 2 + PX) * k, 36 + (y + R + PY) * k, [{ transform: 'scale(1)' }, { transform: 'scale(1.5)', offset: .4 }, { transform: 'scale(1.5)', offset: .6 }, { transform: 'scale(1)' }], 1700); }
   if (e.k === 'ask' && !(V && V.judged)) Snd.say(e.q);
   if (e.k === 'buzz') Snd.hush();
   if (e.k === 'good') feel('h', 2600, ...(e.t ? ['s', 'h'] : ['h', 's'])); if (e.k === 'bad' || e.k === 'none') feel('s', 2000);
@@ -87,20 +87,21 @@ function onFx(e) {
 }
 
 /* ---------- اللوحة ---------- */
-const R = 60, W = Math.sqrt(3) * R, at = i => [W * (i % 5 + Math.floor(i / 5) / 2), 1.5 * R * Math.floor(i / 5)];
+const R = 60, W = Math.sqrt(3) * R, cell = (r, c) => [W * (c + Math.abs(r % 2) / 2), 1.5 * R * r], at = i => cell(Math.floor(i / 5), i % 5);
+const PX = 62, PY = 56, BW = W * 5.5 + PX * 2, BH = R * 8 + PY * 2; // إطار اللوحة حول الخلايا
 const pt = (k, r) => { const a = (60 * k - 30) * Math.PI / 180; return [Math.cos(a) * r, Math.sin(a) * r]; };
 const hex = r => [0, 1, 2, 3, 4, 5].map(k => pt(k, r).map(n => n.toFixed(1)).join(',')).join(' ');
 const grad = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 function buildBoard() {
-  let h = '<defs>' + grad('fFree', '#fffbf1', '#ecd9b3') + grad('f0', '#3fd8cb', '#0b8488') + grad('f1', '#f77d8c', '#b8274a') + grad('fCur', '#fff0bd', '#f2ab32') + '</defs>';
-  // حواف الفرق: يمين ويسار للأول، فوق وتحت للثاني
-  const seg = ['', ''], add = (t, i, k) => { const [x, y] = at(i), a = pt(k, R + 5), b = pt((k + 1) % 6, R + 5); seg[t] += `M${(x + a[0]).toFixed(1)} ${(y + a[1]).toFixed(1)}L${(x + b[0]).toFixed(1)} ${(y + b[1]).toFixed(1)}`; };
-  for (let j = 0; j < 5; j++) { add(0, j * 5, 3); if (j < 4) add(0, j * 5, 2); add(0, j * 5 + 4, 0); if (j) add(0, j * 5 + 4, 5); add(1, j, 4); add(1, j, 5); add(1, 20 + j, 1); add(1, 20 + j, 2); }
-  const line = (d, c, w, dy = 0) => `<path d="${d}" transform="translate(0 ${dy})" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
-  h += line(seg[0] + seg[1], '#140a22', 46, 12) + line(seg[0] + seg[1], '#b98440', 46) + line(seg[0] + seg[1], '#f2cf8c', 41, -1) + line(seg[0], '#0c8c90', 32) + line(seg[1], '#c22f50', 32);
-  for (let i = 0; i < 25; i++) h += `<polygon transform="translate(${at(i)})" points="${hex(R + 3)}" fill="#2a1738"/>`;
-  for (let i = 0; i < 25; i++) h += `<g class="cell" data-i="${i}" transform="translate(${at(i)})"><polygon class="side" transform="translate(0 6)" points="${hex(R - 4)}"/><g class="up"><polygon class="face" transform="translate(0 -3)" points="${hex(R - 4)}"/><polygon class="rim" transform="translate(0 -3)" points="${hex(R - 6)}"/><polygon class="in" transform="translate(0 -3)" points="${hex(R - 13)}"/><text y="13"></text></g></g>`;
-  const b = $('#board'); b.setAttribute('viewBox', `${-W / 2 - 34} ${-R - 34} ${W * 7 + 68} ${R * 8 + 80}`); b.innerHTML = h;
+  const X = -W / 2 - PX, Y = -R - PY, f = n => n.toFixed(1), box = (d, rx, more) => `<rect x="${f(X + d)}" y="${f(Y + d)}" width="${f(BW - d * 2)}" height="${f(BH - d * 2)}" rx="${rx}" ${more}/>`;
+  let h = '<defs>' + grad('fFree', '#ffffff', '#dfe6ef') + grad('f0', '#ffa73c', '#e56a00') + grad('f1', '#41c767', '#12803a') + grad('fCur', '#fff07a', '#ffc400') + grad('e0', '#f58a14', '#d45f00') + grad('e1', '#27a24c', '#0f6e31') + grad('fr', '#ffffff', '#8fa3bf') + `<clipPath id="bc">${box(9, 25, '')}</clipPath></defs>`;
+  // الإطار، وخلايا الحواف بلون كل فريق: يمين ويسار للأول، فوق وتحت للثاني
+  h += box(0, 34, 'fill="url(#fr)"') + `<g clip-path="url(#bc)">` + box(0, 0, 'fill="#0a1730"');
+  const ring = (t, r, c) => { h += `<polygon transform="translate(${cell(r, c).map(f)})" points="${hex(R - 2.5)}" fill="url(#e${t})"/>`; };
+  for (let r = 0; r < 5; r++) { ring(0, r, -1); ring(0, r, 5); } for (let c = -1; c < 6; c++) { ring(1, -1, c); ring(1, 5, c); }
+  h += '</g>';
+  for (let i = 0; i < 25; i++) h += `<g class="cell" data-i="${i}" transform="translate(${at(i).map(f)})"><polygon class="side" points="${hex(R - 2.5)}"/><g class="up"><polygon class="face" points="${hex(R - 5.5)}"/><polygon class="rim" points="${hex(R - 8)}"/><text y="20"></text></g></g>`;
+  const b = $('#board'); b.setAttribute('viewBox', `${f(X)} ${f(Y)} ${f(BW)} ${f(BH)}`); b.innerHTML = h;
   const hit = e => { const g = e.target.closest('.cell.can'); if (g) act({ a: 'pick', i: +g.dataset.i }); };
   b.addEventListener('click', hit); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hit(e); } });
 }
@@ -181,7 +182,7 @@ const act = m => { if (role === 'host') { G.act(me, m); return true; } if (net &
 function host(resume) {
   role = 'host'; me = 'host'; SS('role', 'host'); let S, gone = 0; const conns = new Map();
   try { const o = JSON.parse(LS('state')); if (o && o.S && o.S.v === 1) { if (resume) { S = o.S; code = o.code; gone = Date.now() - o.at; } else S = Horoof.fresh(o.S); } } catch (e) { }
-  if (!S) S = Horoof.fresh(); S.players.forEach((p, i) => { if (!p.bot && p.id !== me) p.on = false; if (p.av === undefined) p.av = i % 10; });
+  if (!S) S = Horoof.fresh(); S.teams.forEach((t, i) => { if (t.name === ['الفيروزي', 'الرماني'][i]) t.name = ['البرتقالي', 'الأخضر'][i]; }); S.players.forEach((p, i) => { if (!p.bot && p.id !== me) p.on = false; if (p.av === undefined) p.av = i % 10; });
   let dirty = true; const save = () => LS('state', JSON.stringify({ S, code, at: Date.now() }));
   const out = () => { dirty = false; save(); take(G.view(me)); for (const [c, id] of conns) net.send(c, { t: 'v', v: G.view(id) }); };
   G = Horoof.Game(S, { Q: QUESTIONS, now: Date.now, changed: () => { if (!dirty) { dirty = true; queueMicrotask(out); } }, fx: e => { onFx(e); for (const c of conns.keys()) net.send(c, { t: 'fx', e }); } });

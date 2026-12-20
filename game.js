@@ -43,9 +43,9 @@ const rnd = n => { const a = new Uint32Array(1), lim = Math.floor(2 ** 32 / n) *
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1);[a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[rnd(a.length)];
 const right = (text, q) => match(text, [{ t: q.a, s: q.o }]) === 0;
-/* ---------- اللوحة: معيّن 5×5، الفريق 0 يوصل يمين بيسار، الفريق 1 يوصل فوق بتحت ---------- */
-const N = 5, NB = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, -1], [-1, 1]];
-const near = i => { const r = Math.floor(i / N), c = i % N; return NB.map(([a, b]) => [r + a, c + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < N && b < N).map(([a, b]) => a * N + b); };
+/* ---------- اللوحة: 5×5 وكل صف ثاني داخل نص خلية، الفريق 0 يوصل يمين بيسار، الفريق 1 يوصل فوق بتحت ---------- */
+const N = 5, NB = [0, 1].map(s => [[0, 1], [0, -1], [1, s - 1], [1, s], [-1, s - 1], [-1, s]]);
+const near = i => { const r = Math.floor(i / N), c = i % N; return NB[r % 2].map(([a, b]) => [r + a, c + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < N && b < N).map(([a, b]) => a * N + b); };
 const edge = (i, t) => t === 0 ? i % N : Math.floor(i / N);
 /* أقصر طريق للفريق: خلاياه ببلاش، الفاضية بواحد، والخصم مقفل */
 function route(own, t) {
@@ -67,7 +67,7 @@ const vid = t => { let h = 2166136261; for (const c of t) { h ^= c.codePointAt(0
 const LV = [{ ok: .45, hit: .45, t: [6, 14] }, { ok: .65, hit: .65, t: [4, 11] }, { ok: .88, hit: .85, t: [2.5, 7] }];
 const CFG = { best: 3, read: 25, ans: 12, lv: 1 };
 function fresh(old) {
-  return { v: 1, phase: 'lobby', players: [], teams: [{ name: 'الفيروزي', wins: 0 }, { name: 'الرماني', wins: 0 }], letters: [], own: Array(25).fill(-1), turn: 0, first: 0, round: 0, cell: -1, q: null, tries: 0,
+  return { v: 1, phase: 'lobby', players: [], teams: [{ name: 'البرتقالي', wins: 0 }, { name: 'الأخضر', wins: 0 }], letters: [], own: Array(25).fill(-1), turn: 0, first: 0, round: 0, cell: -1, q: null, tries: 0,
     buzz: null, cand: null, steal: -1, said: null, dl: null, nx: null, bots: [], msg: '', path: [], won: -1, cfg: { ...CFG }, decks: (old && old.decks) || {} };
 }
 function Game(S, env) { // env: now(), fx(e), changed(), Q

@@ -25,4 +25,4 @@ Mouse Click - Sillyslimeball
 
 vo/*.mp3 (presenter voice): AI-generated for this game with VoxCPM2 (OpenBMB, Apache-2.0) and the Fasee7 Najdi Small adapter (Wittify.ai, Apache-2.0).
 The voice was designed from a text description; it does not copy a real person.
-img/: studio, presenter and players modelled for this game in Blender.
+img/: studio modelled for this game in Blender; presenter and players made with MakeHuman/MPFB (CC0 assets).
