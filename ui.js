@@ -177,7 +177,7 @@ function render() {
   if (!V) return; if (V.phase === 'lobby') { show('lobby'); $('#over').hidden = true; oldOwn = null; return lobby(); }
   show('game'); put('#roundTag', `<b>الجولة ${V.round}</b><span>كود الغرفة <b translate="no">${esc(code)}</b></span>`); drawBoard(); teamBox(0); teamBox(1); panel(); over(); people(); title();
 }
-function take(v) { V = v; if (v.dl) endAt = performance.now() + v.dl.left; if (v.phase !== 'ask') pressed = false; render(); }
+function take(v) { V = v; const mp = v.players.find(p => p.id === me); if (mp && mp.team < 2) window.jalsa(v.phase === 'win' ? mp.team === v.won : v.phase === 'lobby' ? null : 'play'); if (v.dl) endAt = performance.now() + v.dl.left; if (v.phase !== 'ask') pressed = false; render(); }
 
 /* ---------- صاحب الغرفة والضيوف ---------- */
 const act = m => { if (role === 'host') { G.act(me, m); return true; } if (net && net.send({ t: 'act', m })) return true; toast('الاتصال مقطوع، لحظة…'); return false; };
